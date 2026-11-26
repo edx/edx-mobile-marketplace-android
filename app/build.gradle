@@ -199,16 +199,18 @@ private def setupBranchConfigFields(buildType) {
     def branchUriScheme = ""
     def branchHost = ""
     def branchAlternateHost = ""
+    def alternateUriScheme = ""
 
     if (branchConfig && branchConfig.get("ENABLED")) {
         branchKey = branchConfig.getOrDefault("KEY", "")
         branchUriScheme = branchConfig.getOrDefault("URI_SCHEME", "")
         branchHost = branchConfig.getOrDefault("HOST", "")
         branchAlternateHost = branchConfig.getOrDefault("ALTERNATE_HOST", "")
+        alternateUriScheme = branchConfig?.getOrDefault("ALTERNATE_URI_SCHEME", "") ?: ""
 
         // Validation: Throw exception if any field is empty
         if (branchKey.isEmpty() || branchUriScheme.isEmpty() || branchHost.isEmpty() ||
-                branchAlternateHost.isEmpty()) {
+                branchAlternateHost.isEmpty() || alternateUriScheme.isEmpty()) {
             throw new IllegalStateException("One or more Branch configuration fields are empty.")
         }
     }
@@ -217,6 +219,7 @@ private def setupBranchConfigFields(buildType) {
     buildType.resValue "string", "branch_uri_scheme", branchUriScheme
     buildType.resValue "string", "branch_host", branchHost
     buildType.resValue "string", "branch_alternate_host", branchAlternateHost
+    buildType.resValue "string", "alternate_uri_scheme", alternateUriScheme
 }
 
 private def setupFirebaseConfigFields(buildType) {

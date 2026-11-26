@@ -140,8 +140,11 @@ class AppActivity : AppCompatActivity(), InsetHolder, WindowSizeHolder {
         binding.root.requestApplyInsetsWhenAttached()
 
         if (savedInstanceState == null) {
+
+            // Initialize the default fragment
             when {
                 corePreferencesManager.user == null -> {
+
                     if (viewModel.isLogistrationEnabled) {
                         addFragment(LogistrationFragment())
                     } else {
@@ -153,7 +156,7 @@ class AppActivity : AppCompatActivity(), InsetHolder, WindowSizeHolder {
                     addFragment(WhatsNewFragment.newInstance())
                 }
 
-                corePreferencesManager.user != null -> {
+                else -> {
                     addFragment(MainFragment.newInstance())
                 }
             }
@@ -165,7 +168,10 @@ class AppActivity : AppCompatActivity(), InsetHolder, WindowSizeHolder {
         }
 
         viewModel.logoutUser.observe(this) {
-            profileRouter.restartApp(supportFragmentManager, viewModel.isLogistrationEnabled)
+            profileRouter.restartApp(
+                supportFragmentManager,
+                viewModel.isLogistrationEnabled
+            )
         }
     }
 
@@ -173,24 +179,45 @@ class AppActivity : AppCompatActivity(), InsetHolder, WindowSizeHolder {
         super.onStart()
 
         if (viewModel.isBranchEnabled) {
+
+            // Do not pass edxapp:// URLs to Branch as Branch links
+            val branchData = intent.data?.takeUnless {
+                it.scheme == CUSTOM_URI_SCHEME
+            }
+
             Branch.sessionBuilder(this)
                 .withCallback(branchCallback)
-                .withData(this.intent.data)
+                .withData(branchData)
                 .init()
         }
     }
 
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
+
         this.intent = intent
 
+        // Handle edxapp:// when Activity is already running
+        handleCustomDeepLink(intent)
+
+        // Handle push notifications
         val extras = intent?.extras
-        if (extras?.containsKey(DeepLink.Keys.SCREEN_NAME.value) == true) {
+
+        if (extras?.containsKey(
+                DeepLink.Keys.SCREEN_NAME.value
+            ) == true
+        ) {
             handlePushNotification(extras)
         }
 
+        // Preserve existing Branch session handling
         if (viewModel.isBranchEnabled) {
-            if (intent?.getBooleanExtra(BRANCH_FORCE_NEW_SESSION, false) == true) {
+
+            if (intent?.getBooleanExtra(
+                    BRANCH_FORCE_NEW_SESSION,
+                    false
+                ) == true
+            ) {
                 Branch.sessionBuilder(this)
                     .withCallback(branchCallback)
                     .reInit()
@@ -242,7 +269,69 @@ class AppActivity : AppCompatActivity(), InsetHolder, WindowSizeHolder {
     private fun handlePushNotification(data: Bundle) {
         val deepLink = DeepLink(data.toStringMap())
         viewModel.handleDiscussionNotification(deepLink)
-        viewModel.makeExternalRoute(supportFragmentManager, deepLink)
+
+        viewModel.makeExternalRoute(
+            supportFragmentManager,
+            deepLink
+        )
+    }
+
+    /**
+     * Handles custom edxapp:// deep links.
+     *
+     * Examples:
+     * edxapp://program_info?id=123
+     * edxapp://course/course-v1:edX+Demo+2026
+     */
+    private fun handleCustomDeepLink(intent: Intent?) {
+
+        val uri = intent?.data ?: return
+
+        // Process only edxapp:// links
+        if (uri.scheme != CUSTOM_URI_SCHEME) return
+
+        branchLogger.i {
+            "Received custom deep link: $uri"
+        }
+
+        val deepLinkData = mutableMapOf<String, String>()
+
+        // Map the URI host to the DeepLink screen name
+        uri.host?.let { host ->
+            deepLinkData[DeepLink.Keys.SCREEN_NAME.value] = host
+        }
+
+        // Preserve the URI path
+        uri.path?.takeIf { it.isNotBlank() }?.let { path ->
+            deepLinkData["path"] = path
+        }
+
+        // Extract query parameters
+        uri.queryParameterNames.forEach { key ->
+
+            uri.getQueryParameter(key)?.let { value ->
+                deepLinkData[key] = value
+            }
+        }
+
+        branchLogger.i {
+            "Custom deep link metadata: $deepLinkData"
+        }
+
+        if (deepLinkData.isEmpty()) {
+            branchLogger.e {
+                "Unable to extract custom deep link data"
+            }
+            return
+        }
+
+        val deepLink = DeepLink(deepLinkData)
+
+        // Reuse existing navigation architecture
+        viewModel.makeExternalRoute(
+            supportFragmentManager,
+            deepLink
+        )
     }
 
     override fun onDestroy() {
@@ -253,7 +342,10 @@ class AppActivity : AppCompatActivity(), InsetHolder, WindowSizeHolder {
         const val TOP_INSET = "topInset"
         const val BOTTOM_INSET = "bottomInset"
         const val CUTOUT_INSET = "cutoutInset"
+
         const val BRANCH_TAG = "Branch"
         const val BRANCH_FORCE_NEW_SESSION = "branch_force_new_session"
+
+        const val CUSTOM_URI_SCHEME = "edxapp"
     }
 }

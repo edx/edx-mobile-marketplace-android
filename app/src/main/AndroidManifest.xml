@@ -59,9 +59,8 @@
 
             <!-- Branch URI Scheme -->
             <intent-filter>
-                <data
-                    android:host="open"
-                    android:scheme="@string/branch_uri_scheme" />
+                <data android:scheme="@string/branch_uri_scheme" />
+                <data android:scheme="@string/alternate_uri_scheme" />
                 <action android:name="android.intent.action.VIEW" />
 
                 <category android:name="android.intent.category.DEFAULT" />

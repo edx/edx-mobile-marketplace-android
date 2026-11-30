@@ -96,12 +96,7 @@ class AppActivity : AppCompatActivity(), InsetHolder, WindowSizeHolder {
         lifecycle.addObserver(viewModel)
         setContentView(binding.root)
         val container = binding.rootLayout
-        Toast.makeText(
-            this,
-            "Branch URI scheme: ${getString(R.string.branch_uri_scheme)+getString(R.string.alternate_uri_scheme)}",
-            Toast.LENGTH_LONG
-        ).show()
-        container.addView(object : View(this) {
+         container.addView(object : View(this) {
             override fun onConfigurationChanged(newConfig: Configuration?) {
                 super.onConfigurationChanged(newConfig)
                 computeWindowSizeClasses()

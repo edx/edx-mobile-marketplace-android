@@ -20,3 +20,7 @@ local.properties
 i18n/
 **/values-*/strings.xml
 /.kotlin/
+
+# graphify generated output
+graphify-out/
+/Documentation

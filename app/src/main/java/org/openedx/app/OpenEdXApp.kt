@@ -4,7 +4,10 @@ import android.app.Application
 import com.braze.Braze
 import com.braze.configuration.BrazeConfig
 import com.braze.ui.BrazeDeeplinkHandler
+import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
+import com.google.firebase.remoteconfig.remoteConfig
+import com.google.firebase.remoteconfig.remoteConfigSettings
 import io.branch.referral.Branch
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -34,6 +37,7 @@ class OpenEdXApp : Application() {
 
         if (config.getFirebaseConfig().enabled) {
             FirebaseApp.initializeApp(this)
+            fetchFirebaseRemoteConfig()
         }
 
         if (config.getBranchConfig().enabled) {
@@ -73,6 +77,16 @@ class OpenEdXApp : Application() {
                 appSessionTracker.onAppBackgrounded()
             }
         })
+    }
+
+    private fun fetchFirebaseRemoteConfig() {
+        val remoteConfig = Firebase.remoteConfig
+        val settings = remoteConfigSettings {
+            minimumFetchIntervalInSeconds = 0
+        }
+        remoteConfig.setConfigSettingsAsync(settings)
+            .continueWithTask { remoteConfig.fetchAndActivate() }
+            .addOnSuccessListener { config.onRemoteConfigActivated() }
     }
 
     private fun initializeKoinModules() {

@@ -1,11 +1,17 @@
 package org.openedx.core.config
 
 import android.content.Context
+import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import com.google.gson.Gson
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import org.openedx.core.domain.model.AgreementUrls
+import org.openedx.core.utils.BaseUrlValidator
 import java.io.InputStreamReader
 import kotlin.jvm.java
 
@@ -92,8 +98,29 @@ class Config(context: Context) {
 
     fun isSocialAuthEnabled() = getBoolean(SOCIAL_AUTH_ENABLED, false)
 
+    private val _remoteConfigActivations = MutableStateFlow(0)
+    val remoteConfigActivations: StateFlow<Int> = _remoteConfigActivations.asStateFlow()
+
+    fun onRemoteConfigActivated() {
+        _remoteConfigActivations.update { it + 1 }
+    }
+
     fun getDiscoveryConfig(): DiscoveryConfig {
-        return getObjectOrNewInstance(DISCOVERY, DiscoveryConfig::class.java)
+        val discoveryConfig = getObjectOrNewInstance(DISCOVERY, DiscoveryConfig::class.java)
+        // Only remote (Firebase) URLs are validated against edx.org; bundled local URLs are used as-is.
+        val remoteBaseUrl = getFirebaseRemoteString(DISCOVERY_WEBVIEW_BASE_URL)
+        return if (BaseUrlValidator.isAllowed(remoteBaseUrl)) {
+            discoveryConfig.copy(
+                webViewConfig = discoveryConfig.webViewConfig.copy(baseUrl = remoteBaseUrl)
+            )
+        } else {
+            discoveryConfig
+        }
+    }
+
+    private fun getFirebaseRemoteString(key: String): String {
+        if (!getFirebaseConfig().enabled) return ""
+        return FirebaseRemoteConfig.getInstance().getString(key)
     }
 
     fun getProgramConfig(): ProgramConfig {
@@ -190,6 +217,7 @@ class Config(context: Context) {
         private const val MICROSOFT = "MICROSOFT"
         private const val PRE_LOGIN_EXPERIENCE_ENABLED = "PRE_LOGIN_EXPERIENCE_ENABLED"
         private const val DISCOVERY = "DISCOVERY"
+        private const val DISCOVERY_WEBVIEW_BASE_URL = "DISCOVERY_WEBVIEW_BASE_URL"
         private const val PROGRAM = "PROGRAM"
         private const val DASHBOARD = "DASHBOARD"
         private const val PUSH_NOTIFICATIONS_ENABLED = "PUSH_NOTIFICATIONS_ENABLED"

@@ -8,6 +8,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.openedx.core.BaseViewModel
 import org.openedx.core.config.Config
@@ -75,7 +76,19 @@ class WebViewDiscoveryViewModel(
     val hasInternetConnection: Boolean
         get() = networkConnection.isOnline()
 
+    private val _remoteDiscoveryUrl = MutableStateFlow<String?>(null)
+    val remoteDiscoveryUrl: StateFlow<String?> = _remoteDiscoveryUrl.asStateFlow()
+
     init {
+        viewModelScope.launch {
+            config.remoteConfigActivations.drop(1).collect {
+                val newBaseUrl = webViewConfig.baseUrl
+                if (newBaseUrl.isNotBlank() && newBaseUrl != _discoveryUrl) {
+                    _discoveryUrl = newBaseUrl
+                    _remoteDiscoveryUrl.value = newBaseUrl
+                }
+            }
+        }
         viewModelScope.launch {
             corePreferences.appConfigFlow.collect {
                 _subscriptionBannerUrl.value = subscriptionAlertBanner.getBannerUrl()

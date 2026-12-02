@@ -33,7 +33,8 @@
     import androidx.lifecycle.Lifecycle
     import androidx.lifecycle.lifecycleScope
     import androidx.lifecycle.repeatOnLifecycle
-    import kotlinx.coroutines.launch
+    import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
     import org.koin.android.ext.android.inject
     import org.koin.androidx.viewmodel.ext.android.viewModel
     import org.koin.core.parameter.parametersOf
@@ -635,6 +636,12 @@
             val webView = view.findViewWithTag<WebView>("discovery_webview")
             viewLifecycleOwner.lifecycleScope.launch {
                 viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    launch {
+                        viewModel.remoteDiscoveryUrl.filterNotNull().collect { url ->
+                            currentWebView?.loadUrl(url)
+                        }
+                    }
+
                     launch {
                         viewModel.isSubscriptionBannerVisible.collect { isVisible ->
                             if (isVisible) {

@@ -1,6 +1,7 @@
 package org.openedx.discovery.presentation.catalog
 
 import android.annotation.SuppressLint
+import android.net.Uri
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -12,6 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import org.koin.compose.koinInject
 import org.openedx.core.extension.applyDarkModeIfEnabled
 import org.openedx.core.presentation.WebViewTrackingAnalytics
+import org.openedx.core.utils.UrlUtils
 import org.openedx.discovery.presentation.catalog.WebViewLink.Authority as linkAuthority
 
 @SuppressLint("SetJavaScriptEnabled", "ComposableNaming")
@@ -70,6 +72,7 @@ fun configureCatalogWebView(
     onWebPageLoadError: () -> Unit,
     onXpertChatReady: ((WebView) -> Unit)? = null,
     onXpertChatStateChanged: ((Boolean) -> Unit)? = null,
+    resolveExternalUrl: ((WebViewLink.Authority?, String) -> String?)? = null,
 ) {
     val context = webView.context
 
@@ -343,6 +346,24 @@ fun configureCatalogWebView(
                     return true
                 }
 
+                if (clickUrl.startsWith("$uriScheme://")) {
+                    val pathId = Uri.parse(clickUrl).let { uri ->
+                        uri.getQueryParameter(WebViewLink.Param.PATH_ID)
+                            ?: uri.getQueryParameter(WebViewLink.Param.COURSE_ID)
+                    }
+                    if (!pathId.isNullOrEmpty()) {
+                        val baseUri = Uri.parse(url)
+                        val origin = "${baseUri.scheme}://${baseUri.authority}"
+                        val linkedAuthority = linkAuthority.entries.find {
+                            it.key == Uri.parse(clickUrl).authority
+                        }
+                        val targetUrl = resolveExternalUrl?.invoke(linkedAuthority, pathId)
+                            ?: "/$pathId"
+                        UrlUtils.openInBrowser(view?.context ?: context, origin, targetUrl)
+                    }
+                    return true
+                }
+
                 return super.shouldOverrideUrlLoading(view, request)
             }
 
@@ -353,30 +374,14 @@ fun configureCatalogWebView(
 
                 return when (link.authority) {
 
-                    linkAuthority.COURSE_INFO,
-                    linkAuthority.PROGRAM_INFO,
-                    linkAuthority.ENROLLED_PROGRAM_INFO -> {
-
-                        val pathId =
-                            link.params[WebViewLink.Param.PATH_ID] ?: ""
-
-                        onUriClick(pathId, link.authority)
-                        true
-                    }
-
-                    linkAuthority.ENROLL,
-                    linkAuthority.ENROLLED_COURSE_INFO -> {
-
-                        val courseId =
-                            link.params[WebViewLink.Param.COURSE_ID] ?: ""
-
-                        onUriClick(courseId, link.authority)
-                        true
-                    }
-
-                    linkAuthority.COURSE -> {
-                        onUriClick("", link.authority)
-                        true
+                    linkAuthority.COURSE_INFO -> {
+                        val courseId = link.params[WebViewLink.Param.COURSE_ID]
+                        if (courseId.isNullOrEmpty()) {
+                            false
+                        } else {
+                            onUriClick(courseId, link.authority)
+                            true
+                        }
                     }
 
                     else -> false

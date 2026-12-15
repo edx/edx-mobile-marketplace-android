@@ -20,3 +20,6 @@ local.properties
 i18n/
 **/values-*/strings.xml
 /.kotlin/
+/Documentation
+/graphify-out
+CLAUDE.md

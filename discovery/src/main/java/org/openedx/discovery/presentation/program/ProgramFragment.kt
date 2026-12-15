@@ -170,13 +170,18 @@ class ProgramFragment : Fragment() {
                                 )
                             }
 
-                            Authority.PROGRAM_INFO,
-                            Authority.COURSE_INFO,
-                            -> {
+                            Authority.PROGRAM_INFO -> {
                                 viewModel.onViewCourseClick(
                                     fragmentManager = requireActivity().supportFragmentManager,
                                     courseId = param,
                                     infoType = type.name
+                                )
+                            }
+
+                            Authority.COURSE_INFO -> {
+                                viewModel.onCourseDetailClick(
+                                    fragmentManager = requireActivity().supportFragmentManager,
+                                    courseId = param,
                                 )
                             }
 

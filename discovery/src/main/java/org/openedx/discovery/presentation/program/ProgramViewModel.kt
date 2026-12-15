@@ -92,6 +92,12 @@ class ProgramViewModel(
         }
     }
 
+    fun onCourseDetailClick(fragmentManager: FragmentManager, courseId: String) {
+        if (courseId.isNotEmpty()) {
+            router.navigateToCourseDetail(fragmentManager, courseId)
+        }
+    }
+
     fun onEnrolledCourseClick(fragmentManager: FragmentManager, courseId: String, showTrackSelection: Boolean = false) {
         if (courseId.isNotEmpty()) {
             router.navigateToCourseOutline(

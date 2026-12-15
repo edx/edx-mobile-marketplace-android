@@ -192,6 +192,7 @@
             btnXpertChat: ImageButton?,
             xpertWebView: WebView?
         ) {
+            btnXpertChat?.visibility = View.GONE
             val isDarkMode =
                 resources.configuration.uiMode and
                         Configuration.UI_MODE_NIGHT_MASK ==

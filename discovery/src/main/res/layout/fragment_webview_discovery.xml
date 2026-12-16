@@ -53,7 +53,8 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/xpert_logo"
             android:contentDescription="@string/xpert_chat"
-            android:scaleType="centerInside" />
+            android:scaleType="centerInside"
+            android:visibility="gone" />
 
     </RelativeLayout>
 

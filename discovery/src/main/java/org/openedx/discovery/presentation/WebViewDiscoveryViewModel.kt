@@ -21,6 +21,7 @@ import org.openedx.core.system.AppCookieManager
 import org.openedx.core.system.connection.NetworkConnection
 import org.openedx.core.utils.Logger
 import org.openedx.core.utils.UrlUtils
+import org.openedx.discovery.presentation.catalog.WebViewLink
 
 class WebViewDiscoveryViewModel(
     private val querySearch: String,
@@ -194,6 +195,19 @@ class WebViewDiscoveryViewModel(
 
     fun courseInfoClickedEvent(courseId: String) {
         logEvent(DiscoveryAnalyticsEvent.COURSE_INFO, courseId)
+    }
+
+    fun navigateToCourseDetail(fragmentManager: FragmentManager, courseId: String) {
+        router.navigateToCourseDetail(fragmentManager, courseId)
+    }
+
+    fun buildExternalUrl(authority: WebViewLink.Authority?, pathId: String): String? {
+        val template = when (authority) {
+            WebViewLink.Authority.COURSE_INFO -> webViewConfig.courseUrlTemplate
+            WebViewLink.Authority.PROGRAM_INFO -> webViewConfig.programUrlTemplate
+            else -> ""
+        }
+        return template.takeIf { it.isNotEmpty() }?.replace("{path_id}", pathId)
     }
 
     fun programInfoClickedEvent(courseId: String) {

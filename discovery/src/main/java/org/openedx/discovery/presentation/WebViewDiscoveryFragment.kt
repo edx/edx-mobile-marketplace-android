@@ -353,6 +353,9 @@
                 onUriClick = { param, authority ->
                     handleUriClick(param, authority)
                 },
+                resolveExternalUrl = { authority, pathId ->
+                    viewModel.buildExternalUrl(authority, pathId)
+                },
                 onWebPageLoadError = {
                     viewModel.onWebPageLoadError()
                 },
@@ -408,6 +411,10 @@
 
                 onUriClick = { param, authority ->
                     handleUriClick(param, authority)
+                },
+
+                resolveExternalUrl = { authority, pathId ->
+                    viewModel.buildExternalUrl(authority, pathId)
                 },
 
                 onWebPageLoadError = {
@@ -493,12 +500,14 @@
             when (authority) {
                 WebViewLink.Authority.COURSE_INFO -> {
                     viewModel.courseInfoClickedEvent(param)
-                    viewModel.infoCardClicked(
-                        fragmentManager = requireActivity().supportFragmentManager,
-                        pathId = param,
-                        infoType = authority.name
+                    viewModel.navigateToCourseDetail(
+                        requireActivity().supportFragmentManager,
+                        param
                     )
                 }
+
+                WebViewLink.Authority.ENROLL,
+                WebViewLink.Authority.ENROLLED_COURSE_INFO -> Unit
 
                 WebViewLink.Authority.PROGRAM_INFO -> {
                     viewModel.programInfoClickedEvent(param)

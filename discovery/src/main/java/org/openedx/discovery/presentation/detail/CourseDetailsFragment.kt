@@ -42,7 +42,6 @@ import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Scaffold
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Report
 import androidx.compose.material.rememberScaffoldState
 import androidx.compose.runtime.Composable
@@ -59,7 +58,6 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -107,7 +105,6 @@ import org.openedx.discovery.presentation.DiscoveryRouter
 import org.openedx.discovery.presentation.ui.ImageHeader
 import org.openedx.discovery.presentation.ui.WarningLabel
 import java.nio.charset.StandardCharsets
-import java.util.Date
 import org.openedx.core.R as CoreR
 
 class CourseDetailsFragment : Fragment() {
@@ -153,30 +150,12 @@ class CourseDetailsFragment : Fragment() {
                     onButtonClick = {
                         val currentState = uiState
                         if (currentState is CourseDetailsUIState.CourseData) {
-                            when {
-                                (!currentState.isUserLoggedIn) -> {
-                                    router.navigateToLogistration(
-                                        parentFragmentManager,
-                                        currentState.course.courseId
-                                    )
-                                }
-
-                                currentState.course.isEnrolled -> {
-                                    router.navigateToCourseOutline(
-                                        requireActivity().supportFragmentManager,
-                                        currentState.course.courseId,
-                                        currentState.course.name,
-                                        false,
-                                    )
-                                }
-
-                                else -> {
-                                    viewModel.enrollInACourse(
-                                        currentState.course.courseId,
-                                        currentState.course.name
-                                    )
-                                }
-                            }
+                            router.navigateToCourseOutline(
+                                requireActivity().supportFragmentManager,
+                                currentState.course.courseId,
+                                currentState.course.name,
+                                false,
+                            )
                         }
                     },
                     onRegisterClick = {
@@ -317,6 +296,7 @@ internal fun CourseDetailsScreen(
                                         apiHostUrl = apiHostUrl,
                                         hasInternetConnection = hasInternetConnection,
                                         isInternetConnectionShown = isInternetConnectionShown,
+                                        isUserLoggedIn = isUserLoggedIn,
                                         course = uiState.course,
                                         onButtonClick = {
                                             onButtonClick()
@@ -328,6 +308,7 @@ internal fun CourseDetailsScreen(
                                         apiHostUrl = apiHostUrl,
                                         hasInternetConnection = hasInternetConnection,
                                         isInternetConnectionShown = isInternetConnectionShown,
+                                        isUserLoggedIn = isUserLoggedIn,
                                         course = uiState.course,
                                         onButtonClick = {
                                             onButtonClick()
@@ -400,6 +381,7 @@ private fun CourseDetailNativeContent(
     course: Course,
     hasInternetConnection: Boolean,
     isInternetConnectionShown: MutableState<Boolean>,
+    isUserLoggedIn: Boolean,
     onButtonClick: () -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
@@ -421,11 +403,7 @@ private fun CourseDetailNativeContent(
         )
     }
 
-    val buttonText = if (course.isEnrolled) {
-        stringResource(id = R.string.discovery_view_course)
-    } else {
-        stringResource(id = R.string.discovery_enroll_now)
-    }
+    val showViewCourseButton = isUserLoggedIn && course.isEnrolled
 
     Column {
         Box(contentAlignment = Alignment.Center) {
@@ -461,13 +439,9 @@ private fun CourseDetailNativeContent(
                 .fillMaxWidth()
                 .padding(horizontal = contentHorizontalPadding)
         ) {
-            val enrollmentEnd = course.enrollmentEnd
             if (!hasInternetConnection) {
                 isInternetConnectionShown.value = true
                 NoInternetLabel()
-                Spacer(Modifier.height(24.dp))
-            } else if (enrollmentEnd != null && Date() > enrollmentEnd) {
-                EnrollOverLabel()
                 Spacer(Modifier.height(24.dp))
             }
             Text(
@@ -490,11 +464,11 @@ private fun CourseDetailNativeContent(
                 style = MaterialTheme.appTypography.labelMedium,
                 color = MaterialTheme.appColors.textAccent
             )
-            if (!(enrollmentEnd != null && Date() > enrollmentEnd)) {
+            if (showViewCourseButton) {
                 Spacer(Modifier.height(32.dp))
                 OpenEdXBrandButton(
                     modifier = buttonWidth,
-                    text = buttonText,
+                    text = stringResource(id = R.string.discovery_view_course),
                     onClick = onButtonClick
                 )
             }
@@ -510,6 +484,7 @@ private fun CourseDetailNativeContentLandscape(
     course: Course,
     hasInternetConnection: Boolean,
     isInternetConnectionShown: MutableState<Boolean>,
+    isUserLoggedIn: Boolean,
     onButtonClick: () -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
@@ -522,11 +497,7 @@ private fun CourseDetailNativeContentLandscape(
         )
     }
 
-    val buttonText = if (course.isEnrolled) {
-        stringResource(id = R.string.discovery_view_course)
-    } else {
-        stringResource(id = R.string.discovery_enroll_now)
-    }
+    val showViewCourseButton = isUserLoggedIn && course.isEnrolled
 
     Row(
         Modifier.heightIn(200.dp),
@@ -561,18 +532,14 @@ private fun CourseDetailNativeContentLandscape(
                 )
                 Spacer(Modifier.height(42.dp))
             }
-            val enrollmentEnd = course.enrollmentEnd
             if (!hasInternetConnection) {
                 isInternetConnectionShown.value = true
                 NoInternetLabel()
                 Spacer(Modifier.height(24.dp))
-            } else if (enrollmentEnd != null && Date() > enrollmentEnd) {
-                EnrollOverLabel()
-                Spacer(Modifier.height(24.dp))
-            } else {
+            } else if (showViewCourseButton) {
                 OpenEdXBrandButton(
                     modifier = buttonWidth,
-                    text = buttonText,
+                    text = stringResource(id = R.string.discovery_view_course),
                     onClick = onButtonClick
                 )
             }
@@ -607,14 +574,6 @@ private fun CourseDetailNativeContentLandscape(
             }
         }
     }
-}
-
-@Composable
-private fun EnrollOverLabel() {
-    WarningLabel(
-        painter = rememberVectorPainter(Icons.Outlined.Report),
-        text = stringResource(id = R.string.discovery_you_cant_enroll)
-    )
 }
 
 @Composable

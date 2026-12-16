@@ -185,10 +185,9 @@ class CourseInfoFragment : Fragment() {
 
                             Authority.COURSE_INFO -> {
                                 viewModel.courseInfoClickedEvent(param)
-                                viewModel.infoCardClicked(
+                                viewModel.navigateToCourseDetail(
                                     fragmentManager = requireActivity().supportFragmentManager,
-                                    pathId = param,
-                                    infoType = type.name
+                                    courseId = param
                                 )
                             }
 

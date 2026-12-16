@@ -284,11 +284,7 @@ class DeepLinkRouter(
     private fun navigateToCourseDetail(fm: FragmentManager, deepLink: DeepLink) {
         deepLink.courseId?.let { courseId ->
             if (navigateToDiscoveryScreen(fm = fm)) {
-                appRouter.navigateToCourseInfo(
-                    fm = fm,
-                    courseId = courseId,
-                    infoType = WebViewLink.Authority.COURSE_INFO.name
-                )
+                appRouter.navigateToCourseDetail(fm = fm, courseId = courseId)
             }
         }
     }

@@ -197,6 +197,10 @@ class CourseInfoViewModel(
         logScreenEvent(DiscoveryAnalyticsEvent.COURSE_INFO, courseId)
     }
 
+    fun navigateToCourseDetail(fragmentManager: FragmentManager, courseId: String) {
+        router.navigateToCourseDetail(fragmentManager, courseId)
+    }
+
     fun programInfoClickedEvent(courseId: String) {
         logScreenEvent(DiscoveryAnalyticsEvent.PROGRAM_INFO, courseId)
     }
